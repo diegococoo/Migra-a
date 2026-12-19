@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Migraña</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Migraña">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16121d">
+<meta name="claude:search" content="App móvil minimalista para registrar crisis de migraña: un botón inicia el protocolo, se anota la intensidad del dolor, cada toma de medicación de rescate con su hora exacta y los posibles desencadenantes. Avisa de los tiempos de espera entre tomas, cuenta los días de triptán del mes y muestra un calendario y patrones de las crisis. Similar a un diario de cefaleas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f1f6,#16121d);--card:light-dark(#ffffff,#211b2b);--card2:light-dark(#ebe6f0,#2b2337);
+--ink:light-dark(#1d1726,#f1ecf6);--mut:light-dark(#6d6479,#a69bb3);--line:light-dark(#ddd5e4,#352c42);
+--acc:light-dark(#7a3cff,#a37bff);--ok:light-dark(#1f9d6b,#4fd19a);--warn:light-dark(#c77700,#ffb547);--bad:light-dark(#d4234c,#ff5a7e);
+--ena:#4f7cff;--nap:#9b5cff;--riz:#ff3d7f;--pri:#17b39d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,"Avenir Next",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:16px;color:inherit}
+svg{display:block}
+main{max-width:560px;margin:0 auto;padding:12px 18px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 0 10px}
+.top h1{font-size:22px;font-weight:600;margin:0;letter-spacing:.2px}
+.top .d{color:var(--mut);font-size:14px}
+#sync{width:10px;height:10px;border-radius:50%;background:var(--mut);display:inline-block;margin-left:8px}
+#sync.ok{background:var(--ok)}#sync.loc{background:var(--warn)}#sync.err{background:var(--bad)}
+.card{background:var(--card);border-radius:24px;padding:18px;margin:12px 0}
+.lab{font-size:14px;color:var(--mut);display:flex;align-items:center;gap:8px;justify-content:space-between}
+/* crisis button */
+.go{display:grid;place-items:center;margin:18px auto 8px;width:min(64vw,250px);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ff7aa5,#e01e5a 60%,#a3123f);color:#fff;box-shadow:0 18px 50px -12px #e01e5a99,inset 0 -8px 24px #0003}
+.go b{font-size:30px;font-weight:600;letter-spacing:.5px}.go svg{width:54px;height:54px;margin:0 auto 4px}
+.go:active{transform:scale(.97)}
+.live{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:linear-gradient(120deg,#e01e5a,#9b2cff);color:#fff;border-radius:24px;padding:18px 20px;margin:16px 0}
+.live .p{width:14px;height:14px;border-radius:50%;background:#fff;animation:pu 1.4s infinite}
+.live b{font-size:22px;font-weight:600;display:block}.live span{opacity:.85;font-size:15px}
+@keyframes pu{50%{opacity:.25;transform:scale(.7)}}
+/* triptan meter */
+.tm{display:flex;align-items:baseline;gap:8px}
+.tm .n{font-size:48px;font-weight:600;line-height:1}.tm .of{font-size:20px;color:var(--mut)}
+.seg{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin:12px 0 6px}
+.seg i{height:22px;border-radius:6px;background:var(--card2)}
+.seg i.u{background:var(--c)}
+.tm-s{font-size:14px;color:var(--mut);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:500;background:var(--card2)}
+/* drug tiles */
+.dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dt{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;background:var(--card);border-radius:20px;padding:14px;border:2px solid transparent}
+.dt .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c)}
+.dt .ic svg{width:26px;height:26px}
+.dt b{font-weight:600;font-size:17px}
+.dt .s{font-size:14px;display:flex;align-items:center;gap:6px;color:var(--ok)}
+.dt .s svg{width:16px;height:16px}
+.dt.lk{opacity:.9}.dt.lk .s{color:var(--bad)}
+.dt.lk .ic{filter:grayscale(.6)}
+.dt.sg{border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 18%,transparent)}
+.dt .tag{position:absolute;top:12px;right:12px;font-size:12px;font-weight:600;color:var(--c)}
+.dt .l{font-size:12px;color:var(--mut)}
+/* pain */
+.pn{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}
+.pn button{border-radius:14px;font-weight:600;font-size:20px;background:var(--pc);color:#fff;opacity:.45;min-height:50px;text-shadow:0 1px 2px #0004}
+.pn button.on{opacity:1;outline:3px solid var(--ink);outline-offset:2px}
+.pv{display:flex;align-items:center;gap:12px}
+.pv .big{font-size:44px;font-weight:600;line-height:1;color:var(--pc)}
+.pv .lv{font-size:20px;font-weight:500;color:var(--pc)}
+.lvbar{display:grid;grid-template-columns:3fr 3fr 4fr;gap:4px;font-size:12px;color:var(--mut);margin-top:6px;text-align:center}
+/* triggers */
+.tg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border-radius:16px;background:var(--card2);font-size:12px;color:var(--mut)}
+.tg button svg{width:26px;height:26px}
+.tg button.on{background:var(--acc);color:#fff}
+/* timeline */
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border:0}
+.tl .h{font-variant-numeric:tabular-nums;font-weight:600;width:52px;font-size:17px}
+.tl .dot{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--c);flex:none}
+.tl .dot svg{width:18px;height:18px}
+.tl .x{flex:1;font-size:15px}.tl .x small{color:var(--mut);display:block;font-size:13px}
+.tl button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:0}
+.hd{display:flex;align-items:center;gap:10px;margin:4px 0}
+.hd .bk{width:44px;height:44px;border-radius:14px;background:var(--card);display:grid;place-items:center}
+.hd h2{margin:0;font-size:22px;font-weight:600;flex:1}
+.hd .st{font-size:14px;color:var(--mut);text-align:right;background:var(--card);border-radius:14px;padding:4px 12px}
+.end{width:100%;border-radius:20px;background:var(--ink);color:var(--bg);font-weight:600;font-size:18px;padding:14px;margin-top:6px}
+.ghost{width:100%;color:var(--mut);font-size:14px}
+/* nav */
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:5}
+nav a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:96px;padding:6px 14px;border-radius:16px;color:var(--mut);text-decoration:none;font-size:12px}
+nav a svg{width:24px;height:24px}
+nav a.on{color:var(--acc);background:var(--card)}
+/* calendar */
+.mn{display:flex;align-items:center;justify-content:space-between}
+.mn b{font-size:19px;font-weight:600;text-transform:capitalize}
+.mn button{width:44px;border-radius:14px;background:var(--card2)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px}
+.cal .w{font-size:12px;color:var(--mut);text-align:center}
+.cal .c{min-height:0;padding:0;position:relative;aspect-ratio:1;border-radius:10px;background:var(--card2);display:grid;place-items:center;font-size:13px;color:var(--mut)}
+.cal .c.p{color:#fff;font-weight:600}
+.cal .c.t::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;transform:rotate(45deg);background:var(--riz);border:1.5px solid #fff}
+.cal .c.td{outline:2px solid var(--ink)}
+.leg{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:10px;align-items:center}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px}
+.kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kp div{background:var(--card);border-radius:20px;padding:14px}
+.kp b{display:block;font-size:30px;font-weight:600;line-height:1.1}
+.kp span{font-size:13px;color:var(--mut)}
+.bars{display:grid;gap:8px;margin-top:8px}
+.br{display:grid;grid-template-columns:30px 1fr 34px;align-items:center;gap:10px;font-size:13px}
+.br svg{width:22px;height:22px;color:var(--mut)}
+.br .t{height:14px;border-radius:7px;background:var(--card2);overflow:hidden}
+.br .t i{display:block;height:100%;background:var(--acc);border-radius:7px}
+.br .v{text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.hrs{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));align-items:end;gap:2px;height:80px;margin-top:10px}
+.hrs i{background:var(--acc);border-radius:3px 3px 0 0;min-height:2px}
+.hx{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:4px}
+.ls button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 0;border-bottom:1px solid var(--line)}
+.ls .pp{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:600;flex:none}
+.ls .x{flex:1}.ls .x small{display:block;color:var(--mut);font-size:13px}
+.ls .ds{display:flex;gap:3px}.ls .ds i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.empty{color:var(--mut);text-align:center;padding:16px 0;font-size:15px}
+/* sheet */
+#ov{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:10}
+#ov.on{display:flex}
+#sh{width:100%;max-width:560px;background:var(--bg);border-radius:28px 28px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
+.shh{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.shh .ic{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;color:#fff;background:var(--c)}
+.shh .ic svg{width:32px;height:32px}
+.shh b{font-size:24px;font-weight:600;display:block;line-height:1.1}.shh span{color:var(--mut);font-size:14px}
+.msg{border-radius:18px;padding:14px 16px;margin:10px 0;font-size:16px;display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.msg svg{width:28px;height:28px;flex:none}
+.msg.bad{background:color-mix(in srgb,var(--bad) 16%,transparent)}
+.msg.warn{background:color-mix(in srgb,var(--warn) 18%,transparent)}
+.msg b{display:block;font-size:20px;font-weight:600}
+.msg small{display:block;color:var(--mut);font-size:14px}
+.fl{display:block;font-size:14px;color:var(--mut);margin:12px 0}
+.fl input{display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+.btn{width:100%;border-radius:18px;padding:14px;font-weight:600;font-size:18px;background:var(--c,var(--acc));color:#fff;margin-top:6px}
+.btn.bad{background:var(--bad)}
+.rel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.rel button{border-radius:18px;background:var(--card);padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;border:2px solid transparent}
+.rel button svg{width:30px;height:30px}
+.rel button.on{border-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:500;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.on{opacity:1}
+.note{font-size:12px;color:var(--mut);text-align:center;margin:18px 0 6px}
+section[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><h1>Migraña</h1><span class="d"><span id="today"></span><span id="sync" title="Guardado"></span></span></div>
+ <section id="v-home"></section>
+ <section id="v-crisis" hidden></section>
+ <section id="v-pat" hidden></section>
+ <p class="note" id="savenote">Tus datos se guardan en privado en tu cuenta.</p>
+</main>
+<nav>
+ <a href="#" id="n-home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Hoy</a>
+ <a href="#patrones" id="n-pat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Patrones</a>
+</nav>
+<div id="ov"><div id="sh" role="dialog" aria-modal="true"></div></div>
+<div id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const H=36e5,MIN=6e4;
+/* ===== Reglas del protocolo (confirmadas por Begoña) ===== */
+const AINE_GAP=8*H;      // entre cualquier AINE (Enantyum o naproxeno): 8 h
+const TRIP_GAP=2*H;      // entre dos rizatriptán: 2 h
+const TRIP_DAY=2;        // máximo 2 rizatriptán el mismo día
+const TRIP_MONTH=14;     // máximo 14 días con triptán al mes (mes natural)
+/* días de triptán tomados antes de usar la app, sin fecha concreta */
+const PREV={'2026-12':6};
+const prevN=t=>PREV[mk(t)]||0;
+/* ========================================================= */
+const ic={
+ caps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M9.7 7.2l4.6 9.6" transform="rotate(-10 12 12)"/></svg>',
+ tab:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg>',
+ dia:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l6 9-6 9-6-9z"/><path d="M12 8v8"/></svg>',
+ drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/><path d="M9 14h6"/></svg>',
+ ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+ back:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>',
+ pain:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M8.5 10h.01M15.5 10h.01M9 16c1.8-1.4 4.2-1.4 6 0"/></svg>',
+ yes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 13c2 2.5 6 2.5 8 0M9 9.5h.01M15 9.5h.01"/></svg>',
+ half:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5h7M9 9.5h.01M15 9.5h.01"/></svg>',
+ no:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 16c2-2.5 6-2.5 8 0M9 9.5h.01M15 9.5h.01"/></svg>'
+};
+const DR=[
+ {k:'ena',n:'Enantyum',dose:'25 mg',g:'aine',c:'var(--ena)',i:ic.caps},
+ {k:'nap',n:'Naproxeno',dose:'AINE',g:'aine',c:'var(--nap)',i:ic.tab},
+ {k:'riz',n:'Rizatriptán',dose:'Sublingual',g:'trip',c:'var(--riz)',i:ic.dia},
+ {k:'pri',n:'Primperan',dose:'Náuseas',g:'anti',c:'var(--pri)',i:ic.drop}];
+const D=Object.fromEntries(DR.map(d=>[d.k,d]));
+/* indicado según dolor: 1-6 → Enantyum o naproxeno (indistinto); 7-10 → rizatriptán */
+const SUG={lev:['ena','nap'],mod:['ena','nap'],sev:['riz']};
+const sv=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+const TR=[
+ {k:'regla',n:'Regla',i:sv('<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>')},
+ {k:'sueno',n:'Sueño',i:sv('<path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/>')},
+ {k:'estres',n:'Estrés',i:sv('<path d="M3 12h4l2-6 4 12 2-6h6"/>')},
+ {k:'comida',n:'Comida',i:sv('<path d="M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 3 3 3v9"/>')},
+ {k:'ayuno',n:'Ayuno',i:sv('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>')},
+ {k:'alcohol',n:'Alcohol',i:sv('<path d="M7 3h10l-1 7a4 4 0 01-8 0zM12 14v7M8 21h8"/>')},
+ {k:'clima',n:'Clima',i:sv('<path d="M7 18h10a4 4 0 00.5-8A6 6 0 006 11a3.5 3.5 0 001 7z"/>')},
+ {k:'pantalla',n:'Pantallas',i:sv('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')},
+ {k:'luz',n:'Luz/ruido',i:sv('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')},
+ {k:'esfuerzo',n:'Esfuerzo',i:sv('<circle cx="14" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v4M6 12l3-4h5l2 4 3 1"/>')},
+ {k:'cafe',n:'Café',i:sv('<path d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5zM17 11h1.5a2.5 2.5 0 010 5H17M8 3v3M12 3v3"/>')},
+ {k:'otro',n:'Otro',i:sv('<circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/>')}];
+const T=Object.fromEntries(TR.map(t=>[t.k,t]));
+const PC=['#9aa0a6','#43b98a','#7cc46a','#b8c94f','#f2c23d','#f5a23a','#f2803a','#ec5d3d','#df3d4b','#c42a58','#9c1f5f'];
+const lvl=v=>v>=7?'sev':v>=4?'mod':v>=1?'lev':'';
+const LVN={lev:'Leve',mod:'Moderado',sev:'Severo','':'Sin dolor'};
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const mk=t=>dk(t).slice(0,7);
+const toIn=t=>dk(t)+'T'+hm(t);
+const fromIn=s=>{const t=new Date(s).getTime();return isFinite(t)?t:null};
+const dur=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/MIN);return h?h+' h'+(m?' '+m+' min':''):m+' min'};
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIA=['dom','lun','mar','mié','jue','vie','sáb'];
+const dayLabel=t=>{const n=Date.now();if(dk(t)===dk(n))return 'hoy';if(dk(t)===dk(n-864e5))return 'ayer';const d=new Date(t);return DIA[d.getDay()]+' '+d.getDate()+' '+MES[d.getMonth()].slice(0,3)};
+const when=t=>(dk(t)===dk(Date.now())?'':dayLabel(t)+' ')+hm(t);
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const safe=s=>String(s).replace(/[^a-z0-9_-]/gi,'');
+
+/* ===== datos ===== */
+const LS='migrana.v1',LSD='migrana.v1.pend';
+let S={},pend={};
+try{S=JSON.parse(localStorage.getItem(LS)||'{}')||{};pend=JSON.parse(localStorage.getItem(LSD)||'{}')||{}}catch(e){}
+const saveL=()=>{try{localStorage.setItem(LS,JSON.stringify(S));localStorage.setItem(LSD,JSON.stringify(pend))}catch(e){}};
+const clean=c=>({id:safe(c.id),start:+c.start||0,end:c.end?+c.end:null,relief:['si','parcial','no'].includes(c.relief)?c.relief:null,
+ pain:(Array.isArray(c.pain)?c.pain:[]).map(p=>({t:+p.t,v:Math.max(0,Math.min(10,+p.v|0))})).filter(p=>p.t),
+ doses:(Array.isArray(c.doses)?c.doses:[]).filter(x=>D[x.d]).map(x=>({id:safe(x.id),d:x.d,t:+x.t})).filter(x=>x.t),
+ trig:(Array.isArray(c.trig)?c.trig:[]).filter(k=>T[k]),u:+c.u||0});
+const crises=()=>Object.values(S).filter(c=>c&&!c.del).sort((a,b)=>a.start-b.start);
+const doses=()=>crises().flatMap(c=>c.doses.map(x=>({...x,c:c.id}))).sort((a,b)=>a.t-b.t);
+const active=()=>crises().filter(c=>!c.end).pop();
+
+let db=null,uid=null,col=null,chains={},state='loc';
+const TEL=!window.claude;
+function setSync(s){state=s;const e=$('#sync');e.className=s==='tel'?'ok':s;e.title={ok:'Guardado en tu cuenta',tel:'Guardado en este teléfono',loc:'Solo en este dispositivo',err:'Error al guardar'}[s]||'';
+ $('#savenote').textContent=s==='tel'?'Guardado en este teléfono. Haz una copia de seguridad de vez en cuando (en Patrones).':s==='ok'?'Tus datos se guardan en privado en tu cuenta.':s==='err'?'No se pudo guardar en tu cuenta. Se guarda en este dispositivo y se reintentará.':'Guardado en este dispositivo. Conectando con tu cuenta…'}
+function persist(id){const c=S[id];if(c)c.u=Date.now();if(TEL){if(c&&c.del)delete S[id]}else pend[id]=c?c.u:Date.now();saveL();flush(id);render()}
+function flush(id){if(!col)return;chains[id]=(chains[id]||Promise.resolve()).then(async()=>{
+ if(!(id in pend))return;const v=pend[id],c=S[id],ref=col.doc(id);
+ try{if(!c||c.del){await ref.delete();if(S[id]&&S[id].del)delete S[id]}else await ref.set(JSON.parse(JSON.stringify(c)));
+  if(pend[id]===v)delete pend[id];saveL();setSync('ok')}
+ catch(e){setSync('err');setTimeout(()=>flush(id),15000)}})}
+async function connect(){if(TEL){setSync('tel');return}
+ const tm=setTimeout(()=>{if(state!=='ok')setSync('loc')},10000);
+ try{
+  const [u,d]=await Promise.all([window.claude?.use?.('user'),window.claude?.use?.('db')]);
+  if(!u||!d){clearTimeout(tm);setSync('loc');return}
+  uid=await u.id();if(!uid){clearTimeout(tm);setSync('loc');return}
+  db=d;col=db.collection('data/users/'+uid);
+  col.onSnapshot(snap=>{
+   const seen=new Set();
+   for(const doc of snap.docs){seen.add(doc.id);if(doc.id in pend)continue;const r=doc.data();if(r)S[doc.id]=clean({...r,id:doc.id})}
+   if(!snap.metadata.fromCache){clearTimeout(tm);for(const id in S)if(!seen.has(id)&&!(id in pend))delete S[id];setSync('ok')}
+   saveL();render()},
+   e=>{clearTimeout(tm);setSync('err')});
+  for(const id in pend)flush(id);
+ }catch(e){clearTimeout(tm);setSync('loc')}
+}
+
+/* ===== reglas ===== */
+function status(k,at,excl,cid){
+ at=at||Date.now();const all=doses().filter(x=>x.id!==excl);const ds=all.filter(x=>x.t<=at);
+ const last=ds.filter(x=>x.d===k).pop();
+ if(D[k].g==='aine'){const l=ds.filter(x=>D[x.d].g==='aine').pop();
+  if(l&&at-l.t<AINE_GAP)return{lock:1,until:l.t+AINE_GAP,why:'aine',ref:l,last};return{last}}
+ if(k==='riz'){const td=ds.filter(x=>x.d==='riz'&&dk(x.t)===dk(at));const l=td[td.length-1];
+  const used=new Set(all.filter(x=>x.d==='riz'&&mk(x.t)===mk(at)).map(x=>dk(x.t)));
+  if(td.length>=TRIP_DAY){const n=new Date(at);n.setHours(24,0,0,0);return{lock:1,until:+n,why:'dia',last,used}}
+  if(l&&at-l.t<TRIP_GAP)return{lock:1,until:l.t+TRIP_GAP,why:'2h',ref:l,last,used};
+  const counted=used.has(dk(at));
+  if(!counted&&used.size+prevN(at)>=TRIP_MONTH){const n=new Date(at);n.setMonth(n.getMonth()+1,1);n.setHours(0,0,0,0);return{lock:1,until:+n,why:'mes',last,used}}
+  return{last,used,counted}}
+ if(k==='pri'&&cid&&S[cid]){const p=(S[cid].doses||[]).find(x=>x.d==='pri'&&x.id!==excl);if(p)return{lock:1,why:'crisis',ref:p,last}}
+ return{last}}
+function tripMonth(t){return new Set(doses().filter(x=>x.d==='riz'&&mk(x.t)===mk(t)).map(x=>dk(x.t)))}
+const tripCol=n=>n>=TRIP_MONTH?'var(--bad)':n>=10?'var(--warn)':'var(--riz)';
+
+/* ===== vistas ===== */
+function drugTile(k,cid,sugg){const d=D[k],s=status(k,0,null,cid);
+ let st=s.lock?ic.lock+'<span>'+(s.why==='mes'?'Límite del mes':s.why==='dia'?'2/2 hoy':s.why==='crisis'?'1/1 en crisis':'a las '+hm(s.until))+'</span>':ic.ok+'<span>Libre</span>';
+ const l=s.last?'<span class="l">Última '+when(s.last.t)+'</span>':'<span class="l">&nbsp;</span>';
+ return `<button class="dt${s.lock?' lk':''}${sugg?' sg':''}" style="--c:${d.c}" data-k="${k}" data-c="${cid||''}">${sugg?'<span class="tag">Indicado</span>':''}<span class="ic">${d.i}</span><b>${d.n}</b><span class="s">${st}</span>${l}</button>`}
+function tripCard(){const now=Date.now(),u=tripMonth(now),n=u.size+prevN(now),c=tripCol(n);const s=status('riz');
+ const today=doses().filter(x=>x.d==='riz'&&dk(x.t)===dk(now)).length;
+ return `<div class="card" style="--c:${c}"><div class="lab"><span>Días con triptán · ${MES[new Date().getMonth()]}</span>${n>=TRIP_MONTH?'<span class="pill" style="color:var(--bad)">'+ic.lock.replace('<svg','<svg width="14" height="14"')+'Límite</span>':''}</div>
+ <div class="tm" style="color:${c}"><span class="n">${n}</span><span class="of">/ ${TRIP_MONTH}</span></div>
+ <div class="seg">${Array.from({length:TRIP_MONTH},(_,i)=>`<i class="${i<n?'u':''}"${i<prevN(now)?' style="opacity:.55"':''}></i>`).join('')}</div>
+ <div class="tm-s"><span>${Math.max(0,TRIP_MONTH-n)} libres${prevN(now)?' · '+prevN(now)+' previos':''}</span><span>Hoy ${today}/${TRIP_DAY}${s.why==='2h'?' · siguiente '+hm(s.until):''}</span></div></div>`}
+function home(){const a=active(),now=Date.now();
+ const hero=a?`<button class="live" data-open="${a.id}"><span class="p"></span><span><b>En crisis · ${dur(now-a.start)}</b><span>Desde ${when(a.start)} · ${a.doses.length} tomas</span></span></button>`
+  :`<button class="go" id="start" aria-label="Iniciar protocolo de crisis"><span>${ic.bolt}<b>Crisis</b></span></button>`;
+ const recent=crises().slice(-3).reverse();
+ return hero+tripCard()+`<div class="lab" style="margin:16px 4px 8px"><span>Rescates</span></div><div class="dg">${DR.map(d=>drugTile(d.k,a&&a.id)).join('')}</div>`+
+ `<div class="card"><div class="lab"><span>Últimas crisis</span><a href="#patrones" style="color:var(--acc);text-decoration:none">Ver todo</a></div><div class="ls">${recent.length?recent.map(row).join(''):'<div class="empty">Sin registros todavía</div>'}</div></div>`}
+function maxPain(c){return c.pain.reduce((m,p)=>Math.max(m,p.v),0)}
+function row(c){const m=maxPain(c);return `<button data-open="${c.id}"><span class="pp" style="background:${PC[m]}">${m||'–'}</span><span class="x">${dayLabel(c.start)} · ${hm(c.start)}<small>${c.end?dur(c.end-c.start):'En curso'}${c.relief?' · '+{si:'alivio',parcial:'alivio parcial',no:'sin alivio'}[c.relief]:''}</small></span><span class="ds">${c.doses.map(x=>`<i style="--c:${D[x.d].c}"></i>`).join('')}</span></button>`}
+function crisisV(id){const c=S[id];if(!c||c.del)return '<div class="empty">Crisis no encontrada</div>';
+ const now=Date.now(),cur=c.pain.length?c.pain[c.pain.length-1].v:0,L=lvl(cur),sug=SUG[L]||[];
+ const ev=[...c.pain.map(p=>({t:p.t,p})),...c.doses.map(x=>({t:x.t,x}))].sort((a,b)=>b.t-a.t);
+ return `<div class="hd"><a class="bk" href="#" aria-label="Volver">${ic.back}</a><h2>${c.end?'Crisis':'En crisis'}</h2><button class="st" id="edst">${dayLabel(c.start)} ${hm(c.start)}<br>${c.end?dur(c.end-c.start):dur(now-c.start)}</button></div>
+ <div class="card" style="--pc:${PC[cur]}"><div class="lab"><span>Dolor</span>${c.pain.length?'<span>'+hm(c.pain[c.pain.length-1].t)+'</span>':''}</div>
+  <div class="pv">${c.pain.length?`<span class="big">${cur}</span><span class="lv">${LVN[L]}</span>`:`<span class="lv" style="color:var(--mut)">${ic.pain.replace('<svg','<svg width="34" height="34" style="display:inline;vertical-align:middle"')} ¿Cuánto duele?</span>`}</div>
+  <div class="pn">${[1,2,3,4,5,6,7,8,9,10].map(v=>`<button style="--pc:${PC[v]}" class="${c.pain.length&&v===cur?'on':''}" data-pain="${v}" aria-label="Dolor ${v}">${v}</button>`).join('')}</div>
+</div>
+ <div class="dg">${DR.map(d=>drugTile(d.k,c.id,!c.end&&sug.includes(d.k))).join('')}</div>
+ <div class="card"><div class="lab"><span>Desencadenantes</span></div><div class="tg" style="margin-top:10px">${TR.map(t=>`<button data-trig="${t.k}" class="${c.trig.includes(t.k)?'on':''}" aria-pressed="${c.trig.includes(t.k)}">${t.i}${t.n}</button>`).join('')}</div></div>
+ <div class="card"><div class="lab"><span>Registro</span></div><ul class="tl">${ev.length?ev.map(e=>e.x?`<li><button data-dose="${e.x.id}"><span class="h">${hm(e.t)}</span><span class="dot" style="--c:${D[e.x.d].c}">${D[e.x.d].i}</span><span class="x">${D[e.x.d].n}<small>${dayLabel(e.t)}</small></span></button></li>`
+  :`<li><button data-pdel="${e.t}"><span class="h">${hm(e.t)}</span><span class="dot" style="--c:${PC[e.p.v]}">${e.p.v}</span><span class="x">Dolor ${LVN[lvl(e.p.v)].toLowerCase()}<small>${dayLabel(e.t)}</small></span></button></li>`).join(''):'<li class="empty" style="display:block">Aún vacío</li>'}
+  <li><span class="h">${hm(c.start)}</span><span class="dot" style="--c:var(--acc)">${ic.bolt}</span><span class="x">Inicio</span></li></ul></div>
+ ${c.end?`<div class="card"><div class="lab"><span>Fin ${when(c.end)}</span><span>${{si:'Alivio',parcial:'Alivio parcial',no:'Sin alivio'}[c.relief]||''}</span></div><button class="ghost" id="reopen">Reabrir / cambiar fin</button></div>`:`<button class="end" id="fin">Terminar crisis</button>`}
+ <button class="ghost" id="delc">Borrar esta crisis</button>`}
+let pm=null;
+function pat(){const now=new Date();if(!pm)pm=new Date(now.getFullYear(),now.getMonth(),1);
+ const y=pm.getFullYear(),m=pm.getMonth(),first=new Date(y,m,1),days=new Date(y,m+1,0).getDate(),off=(first.getDay()+6)%7;
+ const cs=crises(),inM=cs.filter(c=>new Date(c.start).getFullYear()===y&&new Date(c.start).getMonth()===m);
+ const byDay={};for(const c of cs){const k=dk(c.start);byDay[k]=Math.max(byDay[k]||0,maxPain(c))}
+ const ds=doses(),trip=new Set(ds.filter(x=>x.d==='riz').map(x=>dk(x.t))),aineD=new Set(ds.filter(x=>D[x.d].g==='aine'&&mk(x.t)===mk(+first)).map(x=>dk(x.t)));
+ const tm=[...trip].filter(k=>k.startsWith(mk(+first))).length+prevN(+first);
+ let cells='';for(let i=0;i<off;i++)cells+='<span></span>';
+ for(let d=1;d<=days;d++){const k=y+'-'+pad(m+1)+'-'+pad(d),p=byDay[k],has=k in byDay;const fut=k>dk(Date.now());cells+=`<button class="c${has?' p':''}${trip.has(k)?' t':''}${k===dk(Date.now())?' td':''}" ${fut?'disabled':`data-day="${k}"`} ${has?`style="background:${PC[p]}"`:''} aria-label="${d} ${MES[m]}">${d}</button>`}
+ const ended=inM.filter(c=>c.end),avg=ended.length?ended.reduce((s,c)=>s+c.end-c.start,0)/ended.length:0;
+ const since=Date.now()-90*864e5,r=cs.filter(c=>c.start>=since),n=r.length||1;
+ const tc=TR.map(t=>({t,v:r.filter(c=>c.trig.includes(t.k)).length})).filter(x=>x.v).sort((a,b)=>b.v-a.v);
+ const hrs=Array(24).fill(0);r.forEach(c=>hrs[new Date(c.start).getHours()]++);const hx=Math.max(1,...hrs);
+ const wd=Array(7).fill(0);r.forEach(c=>wd[(new Date(c.start).getDay()+6)%7]++);const wx=Math.max(1,...wd);
+ const eff=DR.map(d=>{const cc=r.filter(c=>c.end&&c.relief&&c.doses.some(x=>x.d===d.k));return{d,n:cc.length,ok:cc.filter(c=>c.relief==='si').length}}).filter(x=>x.n);
+ return `<div class="card"><div class="mn"><button id="pm-" aria-label="Mes anterior">‹</button><b>${MES[m]} ${y}</b><button id="pm+" aria-label="Mes siguiente">›</button></div>
+ <div class="cal">${['L','M','X','J','V','S','D'].map(w=>`<span class="w">${w}</span>`).join('')}${cells}</div>
+ <div class="leg"><span><i style="background:${PC[2]}"></i>Leve</span><span><i style="background:${PC[5]}"></i>Moderado</span><span><i style="background:${PC[9]}"></i>Severo</span><span><i style="background:${PC[0]}"></i>Sin nota</span><span><i style="background:var(--riz);transform:rotate(45deg) scale(.7)"></i>Triptán</span></div></div>
+ <div class="kp"><div><b>${inM.length}</b><span>Crisis</span></div><div><b style="color:${tripCol(tm)}">${tm}<small style="font-size:16px;color:var(--mut)">/${TRIP_MONTH}</small></b><span>Días triptán</span></div><div><b>${aineD.size}</b><span>Días con AINE</span></div><div><b>${avg?dur(avg):'–'}</b><span>Duración media</span></div></div>
+ <div class="card"><div class="lab"><span>Desencadenantes · 90 días</span><span>${r.length} crisis</span></div><div class="bars">${tc.length?tc.map(x=>`<div class="br">${x.t.i}<span class="t"><i style="width:${Math.round(x.v/n*100)}%"></i></span><span class="v">${Math.round(x.v/n*100)}%</span></div>`).join(''):'<div class="empty">Sin datos</div>'}</div></div>
+ <div class="card"><div class="lab"><span>Hora de inicio · 90 días</span></div><div class="hrs">${hrs.map(v=>`<i style="height:${v/hx*100}%;opacity:${v?1:.25}"></i>`).join('')}</div><div class="hx"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div></div>
+ <div class="card"><div class="lab"><span>Día de la semana · 90 días</span></div><div class="bars">${['L','M','X','J','V','S','D'].map((w,i)=>`<div class="br"><span style="text-align:center;color:var(--mut)">${w}</span><span class="t"><i style="width:${wd[i]/wx*100}%"></i></span><span class="v">${wd[i]}</span></div>`).join('')}</div></div>
+ ${eff.length?`<div class="card"><div class="lab"><span>Alivio completo · 90 días</span></div><div class="bars">${eff.map(x=>`<div class="br"><span style="color:${x.d.c}">${x.d.i}</span><span class="t"><i style="width:${x.ok/x.n*100}%;background:${x.d.c}"></i></span><span class="v">${x.ok}/${x.n}</span></div>`).join('')}</div></div>`:''}
+ <div class="card"><div class="lab"><span>Crisis de ${MES[m]}</span></div><div class="ls">${inM.length?inM.slice().reverse().map(row).join(''):'<div class="empty">Ninguna</div>'}</div></div>
+ <button class="ghost" id="newpast">+ Añadir crisis pasada</button><button class="ghost" id="bk">Copia de seguridad</button>`}
+
+function route(){const h=location.hash.slice(1);return h.startsWith('c-')?{v:'crisis',id:h.slice(2)}:h==='patrones'?{v:'pat'}:{v:'home'}}
+function render(){const r=route();
+ $('#today').textContent=dayLabel(Date.now())==='hoy'?(DIA[new Date().getDay()]+' '+new Date().getDate()+' '+MES[new Date().getMonth()]):'';
+ $('#v-home').hidden=r.v!=='home';$('#v-crisis').hidden=r.v!=='crisis';$('#v-pat').hidden=r.v!=='pat';
+ $('#n-home').className=r.v!=='pat'?'on':'';$('#n-pat').className=r.v==='pat'?'on':'';
+ if(r.v==='home')$('#v-home').innerHTML=home();
+ if(r.v==='crisis')$('#v-crisis').innerHTML=crisisV(r.id);
+ if(r.v==='pat')$('#v-pat').innerHTML=pat();}
+
+/* ===== hoja inferior ===== */
+let onClose=null;
+function sheet(html){$('#sh').innerHTML=html;$('#ov').classList.add('on')}
+function close(){$('#ov').classList.remove('on');$('#sh').innerHTML=''}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+let tt;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function newCrisis(t,stay){const id=nid();S[id]={id,start:t||Date.now(),end:null,relief:null,pain:[],doses:[],trig:[],u:0};persist(id);if(!stay)location.hash='c-'+id;return id}
+
+function doseSheet(cid,k,did,t0){
+ let c=cid&&S[cid];const ex=c&&did?c.doses.find(x=>x.id===did):null;const d=D[k];let edited=!!t0,armed=false;
+ sheet(`<div class="shh" style="--c:${d.c}"><span class="ic">${d.i}</span><span><b>${d.n}</b><span>${d.dose}</span></span></div>
+ <div id="st"></div>
+ <label class="fl">Hora exacta de la toma<input id="dt" type="datetime-local" value="${toIn(ex?ex.t:(t0||Date.now()))}"></label>
+ <button class="btn" id="ok" style="--c:${d.c}">${ex?'Guardar':'Registrar toma'}</button>
+ ${ex?'<button class="ghost" id="rm">Borrar esta toma</button>':''}
+ <button class="ghost" id="cx">Cancelar</button>`);
+ const tAt=()=>edited?fromIn($('#dt').value):(ex?ex.t:Date.now());
+ const upd=()=>{const t=tAt();armed=false;const s=status(k,t||Date.now(),did,cid);const box=$('#st'),ok=$('#ok');
+  if(t&&t>Date.now()+MIN){box.innerHTML=`<div class="msg bad">${ic.warn}<span><b>Hora futura</b><small>Revisa la hora</small></span></div>`;ok.disabled=true;return}
+  ok.disabled=false;ok.className='btn';ok.textContent=ex?'Guardar':'Registrar toma';
+  if(s.lock){const why={aine:`AINE (${D[s.ref.d].n}) a las ${hm(s.ref.t)} · espera 8 h`,'2h':`Triptán a las ${hm(s.ref.t)} · espera 2 h`,dia:`Ya ${TRIP_DAY} triptanes hoy`,mes:`${TRIP_MONTH}/${TRIP_MONTH} días de triptán este mes`,crisis:`Primperan a las ${s.ref?hm(s.ref.t):''} · 1 por crisis`}[s.why];
+   const big=s.why==='mes'?'Límite mensual':s.why==='dia'?'Máximo diario':s.why==='crisis'?'Ya tomado en esta crisis':'Libre a las '+hm(s.until);
+   box.innerHTML=`<div class="msg bad" style="color:var(--bad)">${ic.lock}<span><b>${big}</b><small>${why}${s.why==='aine'||s.why==='2h'?' · faltan '+dur(s.until-(t||Date.now())):''}</small></span></div>`}
+  else{let extra='';if(k==='riz'){const n=(s.used?s.used.size:0)+prevN(t||Date.now());extra=s.counted?'Hoy ya cuenta · no suma día':`Sumará el día ${n+1}/${TRIP_MONTH}`;
+    const warn=!s.counted&&n+1>=10;box.innerHTML=`<div class="msg ${warn?'warn':''}" style="color:${warn?'var(--warn)':'var(--ok)'}">${warn?ic.warn:ic.ok}<span><b>Libre</b><small>${extra}</small></span></div>`;}
+   else box.innerHTML=`<div class="msg" style="color:var(--ok)">${ic.ok}<span><b>Libre</b><small>${s.last?'Última '+when(s.last.t)+' · hace '+dur((t||Date.now())-s.last.t):'Sin tomas previas'}</small></span></div>`}
+  ok.dataset.lock=s.lock?1:''};
+ $('#dt').addEventListener('input',()=>{edited=true;upd()});upd();
+ $('#cx').onclick=close;
+ $('#ok').onclick=()=>{const ok=$('#ok');const t=tAt();if(!t)return;
+  if(ok.dataset.lock&&!armed){armed=true;ok.className='btn bad';ok.textContent='Registrar igualmente';return}
+  if(!c){cid=newCrisis(Math.min(t,Date.now()),!!t0);c=S[cid];if(t0)c.end=t}
+  if(ex)ex.t=t;else c.doses.push({id:nid(),d:k,t});
+  if(t<c.start)c.start=t;
+  persist(cid);close();toast(d.n+' · '+hm(t))};
+ if(ex){let a=false;$('#rm').onclick=e=>{if(!a){a=true;e.target.textContent='Pulsa otra vez para borrar';e.target.style.color='var(--bad)';return}
+  c.doses=c.doses.filter(x=>x.id!==did);persist(cid);close();toast('Toma borrada')}}
+}
+function timeSheet(title,val,cb,extra){sheet(`<div class="shh"><span><b>${title}</b></span></div>${extra||''}<label class="fl">Fecha y hora<input id="dt" type="datetime-local" value="${toIn(val)}"></label><button class="btn" id="ok">Guardar</button><button class="ghost" id="cx">Cancelar</button>`);
+ let ed=false;$('#dt').addEventListener('input',()=>ed=true);$('#cx').onclick=close;$('#ok').onclick=()=>{const t=ed?fromIn($('#dt').value):val;if(!t||t>Date.now()+MIN){toast('Hora no válida');return}cb(t);close()}}
+function endSheet(c){let rel=c.relief;
+ timeSheet('Terminar crisis',c.end||Date.now(),t=>{if(t<c.start-MIN){toast('Antes del inicio');return}c.end=Math.max(t,c.start);c.relief=rel;persist(c.id);toast('Crisis terminada')},
+ `<div class="lab">¿Alivio?</div><div class="rel">${[['si','Sí',ic.yes],['parcial','Parcial',ic.half],['no','No',ic.no]].map(([k,n,i])=>`<button data-rel="${k}" class="${rel===k?'on':''}">${i}${n}</button>`).join('')}</div>`);
+ $('#sh').querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>{rel=b.dataset.rel;$('#sh').querySelectorAll('[data-rel]').forEach(x=>x.classList.toggle('on',x===b))})}
+
+/* ===== eventos ===== */
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.closest('#sh'))return;const r=route(),c=r.v==='crisis'?S[r.id]:null;
+ if(b.id==='start'){newCrisis();toast('Protocolo iniciado');return}
+ if(b.dataset.open){location.hash='c-'+safe(b.dataset.open);return}
+ if(b.dataset.k){const cid=b.dataset.c||(active()&&active().id)||null;doseSheet(cid,b.dataset.k);return}
+ if(!c&&r.v==='pat'){if(b.id==='pm-'){pm.setMonth(pm.getMonth()-1);render()}if(b.id==='pm+'){pm.setMonth(pm.getMonth()+1);render()}
+  if(b.dataset.day){const k=b.dataset.day,[yy,mm,dd]=k.split('-').map(Number),day=cs=>cs.filter(c=>dk(c.start)===k);const list=day(crises());
+   sheet(`<div class="shh"><span><b>${dayLabel(new Date(yy,mm-1,dd,12).getTime())}</b><span>${list.length} crisis</span></span></div><div class="ls">${list.map(row).join('')}</div>
+   <button class="btn" id="addr" style="--c:var(--riz)">+ Rizatriptán este día</button><button class="btn" id="addc">+ Crisis este día</button><button class="ghost" id="cx">Cancelar</button>`);
+   const t0=Math.min(new Date(yy,mm-1,dd,12).getTime(),Date.now());
+   $('#cx').onclick=close;$('#sh').querySelectorAll('[data-open]').forEach(x=>x.onclick=()=>{location.hash='c-'+safe(x.dataset.open)});
+   $('#addr').onclick=()=>doseSheet(null,'riz',null,t0);
+   $('#addc').onclick=()=>{close();timeSheet('Inicio de la crisis',t0,t=>{newCrisis(t)})};return}
+  if(b.id==='bk'){const data=JSON.stringify({app:'migrana',v:1,at:Date.now(),crises:crises()});
+   sheet(`<div class="shh"><span><b>Copia de seguridad</b><span>${crises().length} crisis</span></span></div>
+   <button class="btn" id="cp">Copiar mis datos</button>
+   <label class="fl">Pegar una copia para restaurar<textarea id="ta" rows="4" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:16px"></textarea></label>
+   <button class="btn" id="rs" style="--c:var(--ink);color:var(--bg)">Restaurar</button><button class="ghost" id="cx">Cerrar</button>`);
+   $('#cx').onclick=close;
+   $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(data);toast('Copiado')}catch(e){$('#ta').value=data;$('#ta').select();toast('Selecciona y copia el texto')}};
+   $('#rs').onclick=()=>{let o;try{o=JSON.parse($('#ta').value)}catch(e){toast('Texto no válido');return}
+    const list=Array.isArray(o&&o.crises)?o.crises:null;if(!list){toast('Texto no válido');return}
+    let n=0;for(const x of list){const c=clean(x);if(!c.id||!c.start)continue;S[c.id]=c;persist(c.id);n++}close();toast(n+' crisis restauradas')};return}
+  if(b.id==='newpast')timeSheet('Inicio de la crisis',Date.now()-H,t=>{const id=newCrisis(t);S[id].end=null;persist(id)});return}
+ if(!c)return;
+ if(b.dataset.pain){c.pain.push({t:Date.now(),v:+b.dataset.pain});persist(c.id);return}
+ if(b.dataset.trig){const k=b.dataset.trig;c.trig=c.trig.includes(k)?c.trig.filter(x=>x!==k):[...c.trig,k];persist(c.id);return}
+ if(b.dataset.dose){const x=c.doses.find(y=>y.id===b.dataset.dose);if(x)doseSheet(c.id,x.d,x.id);return}
+ if(b.dataset.pdel){const t=+b.dataset.pdel,p=c.pain.find(q=>q.t===t);if(!p)return;
+  sheet(`<div class="shh"><span class="ic" style="--c:${PC[p.v]}">${p.v}</span><span><b>Dolor ${p.v}</b><span>${when(t)}</span></span></div><button class="btn bad" id="ok">Borrar este registro</button><button class="ghost" id="cx">Cancelar</button>`);
+  $('#cx').onclick=close;$('#ok').onclick=()=>{c.pain=c.pain.filter(q=>q!==p);persist(c.id);close()};return}
+ if(b.id==='edst'){timeSheet('Inicio de la crisis',c.start,t=>{const f=Math.min(t,...c.doses.map(x=>x.t),...c.pain.map(p=>p.t));if(f<t){toast('Hay registros antes de esa hora');return}c.start=t;persist(c.id)});return}
+ if(b.id==='fin'||b.id==='reopen'){endSheet(c);return}
+ if(b.id==='delc'){if(!b.dataset.a){b.dataset.a=1;b.textContent='Pulsa otra vez para borrar la crisis y sus tomas';b.style.color='var(--bad)';return}
+  S[c.id]={id:c.id,del:true};persist(c.id);location.hash='';toast('Crisis borrada')}
+});
+addEventListener('hashchange',()=>{close();render();scrollTo(0,0)});
+setInterval(()=>{if(!$('#ov').classList.contains('on'))render()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+addEventListener('claude:export',e=>e.detail?.setRows?.('#v-pat',crises().map(c=>({Inicio:when(c.start)+' '+dk(c.start),Fin:c.end?dk(c.end)+' '+hm(c.end):'',Dolor_max:maxPain(c),Tomas:c.doses.map(x=>D[x.d].n+' '+dk(x.t)+' '+hm(x.t)).join('; '),Desencadenantes:c.trig.map(k=>T[k].n).join(', '),Alivio:c.relief||''}))));
+for(const id in S)S[id]=S[id].del?S[id]:clean(S[id]);
+setSync('loc');render();connect();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
